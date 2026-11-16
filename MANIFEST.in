@@ -1,0 +1,5 @@
+include README.md MODULES.md PROVENANCE.md
+include .env.example
+recursive-include examples *.py *.csv
+recursive-include tests *.py
+recursive-include tools *.py
