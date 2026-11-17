@@ -1,0 +1,42 @@
+{
+  "package_version": "0.2.1",
+  "wheel_built": true,
+  "isolated_target_install": true,
+  "installed_package_smoke_test": "passed",
+  "smoke_model": {
+    "model": "TEDP",
+    "time_form": "power",
+    "random_effect": "both",
+    "eta_dist": "lognormal",
+    "lambda_dist": "normal"
+  },
+  "public_interfaces_verified": [
+    "prepare_data",
+    "diagnose_data",
+    "recommend_models",
+    "RecommendationAgent",
+    "RecommendationConfig",
+    "DeepSeekClient",
+    "fit_model",
+    "compare_models",
+    "diagnose_fit",
+    "assess_reliability",
+    "degradkit.models.increment_logpdf",
+    "degradkit.models.increment_cdf"
+  ],
+  "original_files_missing": [],
+  "original_files_changed": [
+    "MANIFEST.in",
+    "MODULES.md",
+    "PROVENANCE.md",
+    "pyproject.toml",
+    "README.md",
+    "src/degradkit/__init__.py",
+    "src/degradkit/inference/api.py",
+    "src/degradkit/inference/options.py",
+    "src/degradkit/inference/tweedie.py"
+  ],
+  "source_scope_verified": true,
+  "all_python_files_compile": true,
+  "scope": "Short synthetic execution verifies installation and propagation; convergence is not asserted."
+}

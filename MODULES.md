@@ -23,7 +23,7 @@
 | `degradkit.inference.wiener` | Closed-form linear WP, nonlinear fitting, unit random effects | Internal `WienerEngine` |
 | `degradkit.inference.gamma` | Gamma increment likelihood and random effects | Internal `GammaEngine` |
 | `degradkit.inference.inverse_gaussian` | Inverse Gaussian increment likelihood and random effects | Internal `InverseGaussianEngine` |
-| `degradkit.inference.tweedie` | Positive-increment saddlepoint TEDP, rho profiling/refinement, fixed-rho random effects | Internal `TweedieEngine` |
+| `degradkit.inference.tweedie` | Positive-increment saddlepoint TEDP, fixed-effect rho profiling/refinement and jointly estimated rho in random effects | Internal `TweedieEngine` |
 | `degradkit.inference.hybrid` | Profiled nonlinear time scale and regularized WP/GP/IGP mixture MAP-EM | Internal `HybridEngine` |
 | `degradkit.inference.options` | Independent copies of model-specific numerical defaults | `default_options(model)` |
 | `degradkit.comparison` | AIC, BIC, AICc, delta scores and normalized IC weights on identical data | `information_criteria`, `compare_models` |

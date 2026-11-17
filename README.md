@@ -252,9 +252,16 @@ there is no process-wide mutable configuration. Useful controls include
   density. It is not an exact compound-Poisson implementation for `1 < rho < 2`;
   zero increments and the atom at zero are not modeled. TEDP CDF diagnostics
   normalize and integrate that positive density numerically.
-- TEDP profiles `rho`, optionally refines it jointly, and holds the selected
-  value fixed during random-effect fitting. The end-to-end parameter count
-  includes this data-estimated `rho`. `source_k` preserves the original count.
+- Fixed-effect TEDP profiles `rho` and optionally refines the fixed-effect
+  parameters jointly. In each random-effect configuration, that estimate is
+  only an initial value: `rho` is re-estimated during every iteration.
+  Rate effects update `(rho, lambda, d)`, precision effects update
+  `(rho, eta, d)`, and joint effects update `(rho, d)` after the population
+  moment update. Linear fits keep `d=1`. `rho` is counted once as an estimated
+  parameter; nonlinear rate/precision fits have 5 parameters and joint fits 6.
+  The retained `fix_rho_in_random_effect_models` option must be `False`.
+  See [MANUSCRIPT_ALIGNMENT.md](MANUSCRIPT_ALIGNMENT.md) for the section mapping
+  and [CHANGELOG.md](CHANGELOG.md) for the version 0.2.1 change.
 - Random effects are integrated at the unit level using quantile nodes and
   log-sum-exp. The supplied posterior-moment update iterations are retained.
   They are EM-style approximations, without a guarantee of an exact M-step or
@@ -328,11 +335,19 @@ See [MODULES.md](MODULES.md) for the complete module and interface map and
 python -m unittest discover -s tests -v
 ```
 
-The 51 automated tests include the existing numerical tests and recommendation
+The 58 automated tests include the existing numerical tests and recommendation
 evidence, fusion, candidate dispatch, response replay, context corrections,
 provider failures, and mocked HTTP/literature tool calls. The online tests use
 [HTTPX mock transports](https://www.python-httpx.org/advanced/transports/) and do
 not call a paid provider. No live-provider result is claimed by this validation.
 The GitHub Actions workflow runs the tests with the online extra on Python 3.10,
 3.11, and 3.12.
+
+Version 0.2.1 adds seven TEDP regression tests for joint rho updates, parameter
+counts, final likelihood and propagation to diagnostics and reliability.
+The `validation/` directory records the local test run and comparisons against
+the supplied standalone TEDP estimator, including a mixed-distribution joint
+effect. The local run uses short synthetic fits to check implementation and
+does not reproduce manuscript application tables.
+
 Uploading this folder does not publish a PyPI package or deploy the web app.

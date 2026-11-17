@@ -1,4 +1,8 @@
-"""Numerical routines retained from the author-supplied scripts."""
+"""TEDP estimation with profiled fixed effects and joint-rho random effects.
+
+Random-effect updates follow V2-D-04-TEDP_parameter_estimation.py.
+The selected fixed-effect rho is an initial value for each random-effect fit.
+"""
 
 from __future__ import annotations
 import json
@@ -350,30 +354,14 @@ class TweedieEngine(NumericalEngine):
             df, form=form, estimate_d=True, case_name="nonlinear_fixed"
         )
 
-    def em_eta_e_step(
-        self,
-        groups: List[Dict[str, np.ndarray]],
-        form: str,
-        rho: float,
-        eta_mean: float,
-        lam: float,
-        cv_eta: float,
-        d: float,
-        dist_eta: str,
-    ) -> Tuple[List[np.ndarray], np.ndarray, np.ndarray, float]:
-        nodes, q_weights = self.quadrature_nodes(
-            dist_eta,
-            eta_mean,
-            cv_eta,
-            self.config["quadrature_nodes_1d"],
-            positive=True,
-        )
+    def em_eta_e_step(self, groups: List[Dict[str, np.ndarray]], form: str, rho: float, eta_mean: float, lam: float, cv_eta: float, d: float, dist_eta: str) -> Tuple[List[np.ndarray], np.ndarray, np.ndarray, float]:
+        nodes, q_weights = self.quadrature_nodes(dist_eta, eta_mean, cv_eta, self.config['quadrature_nodes_1d'], positive=True)
         log_qw = np.log(q_weights + TINY)
         post_weights = []
         total_loglik = 0.0
         for g in groups:
-            dL = self.delta_lambda(g["t"], g["previous_time"], d, form)
-            dy = g["dy"]
+            dL = self.delta_lambda(g['t'], g['previous_time'], d, form)
+            dy = g['dy']
             ll_nodes = []
             for node in nodes:
                 ll_nodes.append(self.tedp_unit_loglik(dy, dL, rho, float(node), lam))
@@ -384,9 +372,7 @@ class TweedieEngine(NumericalEngine):
             total_loglik += float(lse)
         return (post_weights, nodes, q_weights, total_loglik)
 
-    def posterior_mean_cv_1d(
-        self, weights: List[np.ndarray], nodes: np.ndarray
-    ) -> Tuple[float, float]:
+    def posterior_mean_cv_1d(self, weights: List[np.ndarray], nodes: np.ndarray) -> Tuple[float, float]:
         all_w = np.concatenate(weights)
         all_x = np.tile(nodes, len(weights))
         all_w = all_w / max(np.sum(all_w), TINY)
@@ -395,163 +381,69 @@ class TweedieEngine(NumericalEngine):
         cv = math.sqrt(max(var, TINY)) / mean
         return (mean, cv)
 
-    def em_eta_m_step(
-        self,
-        groups: List[Dict[str, np.ndarray]],
-        weights: List[np.ndarray],
-        nodes: np.ndarray,
-        form: str,
-        rho_fixed: float,
-        lam_old: float,
-        d_old: float,
-    ) -> Tuple[float, float]:
+    def em_eta_m_step(self, groups: List[Dict[str, np.ndarray]], weights: List[np.ndarray], nodes: np.ndarray, form: str, rho_old: float, lam_old: float, d_old: float) -> Tuple[float, float, float]:
 
         def q_nll(z: np.ndarray) -> float:
             try:
-                lam = self.positive_from_raw(float(z[0]))
-                d = self.decode_d(float(z[1]), form)
+                rho = self.decode_rho(float(z[0]))
+                lam = self.positive_from_raw(float(z[1]))
+                d = self.decode_d(float(z[2]), form)
                 q = 0.0
                 for g, w in zip(groups, weights):
-                    dL = self.delta_lambda(g["t"], g["previous_time"], d, form)
-                    dy = g["dy"]
+                    dL = self.delta_lambda(g['t'], g['previous_time'], d, form)
+                    dy = g['dy']
                     for node, wij in zip(nodes, w):
-                        q += float(wij) * self.tedp_unit_loglik(
-                            dy, dL, rho_fixed, float(node), lam
-                        )
+                        q += float(wij) * self.tedp_unit_loglik(dy, dL, rho, float(node), lam)
                 if not np.isfinite(q):
                     return HUGE
                 return -q
             except Exception:
                 return HUGE
-
-        x0 = np.array(
-            [self.raw_from_positive(lam_old), self.encode_d(d_old, form)], dtype=float
-        )
-        res = minimize(
-            q_nll,
-            x0,
-            method=self.config["optimizer_method"],
-            options={
-                "maxiter": self.config["maxiter"],
-                "ftol": self.config["ftol"],
-                "gtol": self.config["gtol"],
-            },
-        )
+        x0 = np.array([self.encode_rho(rho_old), self.raw_from_positive(lam_old), self.encode_d(d_old, form)], dtype=float)
+        res = minimize(q_nll, x0, method=self.config['optimizer_method'], options={'maxiter': self.config['maxiter'], 'ftol': self.config['ftol'], 'gtol': self.config['gtol']})
         z = res.x if res.x is not None else x0
-        return (self.positive_from_raw(float(z[0])), self.decode_d(float(z[1]), form))
+        return (self.decode_rho(float(z[0])), self.positive_from_raw(float(z[1])), self.decode_d(float(z[2]), form))
 
-    def estimate_tedp_re_eta(
-        self,
-        df: pd.DataFrame,
-        groups: List[Dict[str, np.ndarray]],
-        selected_form: str,
-        fixed_best: Dict[str, Any],
-    ) -> Tuple[Dict[str, Any], pd.DataFrame]:
-        dist_eta = self.config["random_effects"]["eta"]["dist"]
-        rho = float(fixed_best["rho"])
-        eta_mean = max(float(fixed_best["eta"]), self.config["min_eta"])
-        lam = max(float(fixed_best["lambda"]), self.config["min_lambda"])
-        d = float(fixed_best["d"])
-        cv_eta = float(self.config["random_effects"]["eta"]["cv_init"])
+    def estimate_tedp_re_eta(self, df: pd.DataFrame, groups: List[Dict[str, np.ndarray]], selected_form: str, fixed_best: Dict[str, Any]) -> Tuple[Dict[str, Any], pd.DataFrame]:
+        dist_eta = self.config['random_effects']['eta']['dist']
+        rho = float(fixed_best['rho'])
+        eta_mean = max(float(fixed_best['eta']), self.config['min_eta'])
+        lam = max(float(fixed_best['lambda']), self.config['min_lambda'])
+        d = float(fixed_best['d'])
+        cv_eta = float(self.config['random_effects']['eta']['cv_init'])
         history = []
         prev_ll = -np.inf
         converged = False
-        for it in range(1, int(self.config["em_max_iter"]) + 1):
-            weights, nodes, _, _ = self.em_eta_e_step(
-                groups, selected_form, rho, eta_mean, lam, cv_eta, d, dist_eta
-            )
+        for it in range(1, int(self.config['em_max_iter']) + 1):
+            weights, nodes, _, _ = self.em_eta_e_step(groups, selected_form, rho, eta_mean, lam, cv_eta, d, dist_eta)
             eta_mean_new, cv_eta_new = self.posterior_mean_cv_1d(weights, nodes)
-            lo, hi = self.config["random_effects"]["eta"]["cv_bounds"]
+            lo, hi = self.config['random_effects']['eta']['cv_bounds']
             cv_eta_new = float(np.clip(cv_eta_new, lo, hi))
-            lam_new, d_new = self.em_eta_m_step(
-                groups, weights, nodes, selected_form, rho, lam, d
-            )
-            _, _, _, new_ll = self.em_eta_e_step(
-                groups,
-                selected_form,
-                rho,
-                eta_mean_new,
-                lam_new,
-                cv_eta_new,
-                d_new,
-                dist_eta,
-            )
+            rho_new, lam_new, d_new = self.em_eta_m_step(groups, weights, nodes, selected_form, rho, lam, d)
+            _, _, _, new_ll = self.em_eta_e_step(groups, selected_form, rho_new, eta_mean_new, lam_new, cv_eta_new, d_new, dist_eta)
             diff = new_ll - prev_ll if np.isfinite(prev_ll) else np.inf
-            history.append(
-                {
-                    "case": "nonlinear_RE_eta",
-                    "iter": it,
-                    "loglik": new_ll,
-                    "rho": rho,
-                    "eta": eta_mean_new,
-                    "lambda": lam_new,
-                    "d": d_new,
-                    "cv_eta": cv_eta_new,
-                    "cv_lambda": np.nan,
-                    "delta_loglik": diff,
-                }
-            )
-            eta_mean, lam, cv_eta, d = (eta_mean_new, lam_new, cv_eta_new, d_new)
-            if it > 2 and abs(diff) < float(self.config["em_tol"]):
+            history.append({'case': f'{selected_form}_RE_eta', 'iter': it, 'loglik': new_ll, 'rho': rho_new, 'eta': eta_mean_new, 'lambda': lam_new, 'd': d_new, 'cv_eta': cv_eta_new, 'cv_lambda': np.nan, 'delta_loglik': diff})
+            rho, eta_mean, lam, cv_eta, d = (rho_new, eta_mean_new, lam_new, cv_eta_new, d_new)
+            if it > 2 and abs(diff) < float(self.config['em_tol']):
                 converged = True
                 break
             prev_ll = new_ll
-        loglik = float(history[-1]["loglik"])
+        loglik = float(history[-1]['loglik'])
         n = len(df)
-        k = 4
+        k = 4 + int(selected_form != 'linear')
         aic, bic, aicc = self.info_criteria(loglik, k, n)
-        result = {
-            "case": "nonlinear_RE_eta",
-            "model": "TEDP",
-            "time_form": selected_form,
-            "random_effect_location": "eta",
-            "random_effect_dist_eta": dist_eta,
-            "random_effect_dist_lambda": "",
-            "converged": converged,
-            "loglik": loglik,
-            "k": k,
-            "n": n,
-            "AIC": aic,
-            "BIC": bic,
-            "AICc": aicc,
-            "rho": rho,
-            "eta": eta_mean,
-            "lambda": lam,
-            "d": d,
-            "cv_eta": cv_eta,
-            "cv_lambda": np.nan,
-            "details_json": json.dumps(
-                {"em_iter": len(history), "em_tol": self.config["em_tol"]},
-                ensure_ascii=False,
-            ),
-        }
+        result = {'case': f'{selected_form}_RE_eta', 'model': 'TEDP', 'time_form': selected_form, 'random_effect_location': 'eta', 'random_effect_dist_eta': dist_eta, 'random_effect_dist_lambda': '', 'converged': converged, 'loglik': loglik, 'k': k, 'n': n, 'AIC': aic, 'BIC': bic, 'AICc': aicc, 'rho': rho, 'eta': eta_mean, 'lambda': lam, 'd': d, 'cv_eta': cv_eta, 'cv_lambda': np.nan, 'details_json': json.dumps({'em_iter': len(history), 'em_tol': self.config['em_tol']}, ensure_ascii=False)}
         return (result, pd.DataFrame(history))
 
-    def em_lambda_e_step(
-        self,
-        groups: List[Dict[str, np.ndarray]],
-        form: str,
-        rho: float,
-        eta: float,
-        lam_mean: float,
-        cv_lam: float,
-        d: float,
-        dist_lam: str,
-    ) -> Tuple[List[np.ndarray], np.ndarray, np.ndarray, float]:
-        nodes, q_weights = self.quadrature_nodes(
-            dist_lam,
-            lam_mean,
-            cv_lam,
-            self.config["quadrature_nodes_1d"],
-            positive=True,
-        )
-        nodes = np.maximum(nodes, self.config["min_lambda"])
+    def em_lambda_e_step(self, groups: List[Dict[str, np.ndarray]], form: str, rho: float, eta: float, lam_mean: float, cv_lam: float, d: float, dist_lam: str) -> Tuple[List[np.ndarray], np.ndarray, np.ndarray, float]:
+        nodes, q_weights = self.quadrature_nodes(dist_lam, lam_mean, cv_lam, self.config['quadrature_nodes_1d'], positive=True)
+        nodes = np.maximum(nodes, self.config['min_lambda'])
         log_qw = np.log(q_weights + TINY)
         post_weights = []
         total_loglik = 0.0
         for g in groups:
-            dL = self.delta_lambda(g["t"], g["previous_time"], d, form)
-            dy = g["dy"]
+            dL = self.delta_lambda(g['t'], g['previous_time'], d, form)
+            dy = g['dy']
             ll_nodes = []
             for node in nodes:
                 ll_nodes.append(self.tedp_unit_loglik(dy, dL, rho, eta, float(node)))
@@ -562,194 +454,85 @@ class TweedieEngine(NumericalEngine):
             total_loglik += float(lse)
         return (post_weights, nodes, q_weights, total_loglik)
 
-    def em_lambda_m_step(
-        self,
-        groups: List[Dict[str, np.ndarray]],
-        weights: List[np.ndarray],
-        lam_nodes: np.ndarray,
-        form: str,
-        rho_fixed: float,
-        eta_old: float,
-        d_old: float,
-    ) -> Tuple[float, float]:
+    def em_lambda_m_step(self, groups: List[Dict[str, np.ndarray]], weights: List[np.ndarray], lam_nodes: np.ndarray, form: str, rho_old: float, eta_old: float, d_old: float) -> Tuple[float, float, float]:
 
         def q_nll(z: np.ndarray) -> float:
             try:
-                eta = self.positive_from_raw(float(z[0]))
-                d = self.decode_d(float(z[1]), form)
+                rho = self.decode_rho(float(z[0]))
+                eta = self.positive_from_raw(float(z[1]))
+                d = self.decode_d(float(z[2]), form)
                 q = 0.0
                 for g, w in zip(groups, weights):
-                    dL = self.delta_lambda(g["t"], g["previous_time"], d, form)
-                    dy = g["dy"]
+                    dL = self.delta_lambda(g['t'], g['previous_time'], d, form)
+                    dy = g['dy']
                     for node, wij in zip(lam_nodes, w):
-                        q += float(wij) * self.tedp_unit_loglik(
-                            dy, dL, rho_fixed, eta, float(node)
-                        )
+                        q += float(wij) * self.tedp_unit_loglik(dy, dL, rho, eta, float(node))
                 if not np.isfinite(q):
                     return HUGE
                 return -q
             except Exception:
                 return HUGE
-
-        x0 = np.array(
-            [self.raw_from_positive(eta_old), self.encode_d(d_old, form)], dtype=float
-        )
-        res = minimize(
-            q_nll,
-            x0,
-            method=self.config["optimizer_method"],
-            options={
-                "maxiter": self.config["maxiter"],
-                "ftol": self.config["ftol"],
-                "gtol": self.config["gtol"],
-            },
-        )
+        x0 = np.array([self.encode_rho(rho_old), self.raw_from_positive(eta_old), self.encode_d(d_old, form)], dtype=float)
+        res = minimize(q_nll, x0, method=self.config['optimizer_method'], options={'maxiter': self.config['maxiter'], 'ftol': self.config['ftol'], 'gtol': self.config['gtol']})
         z = res.x if res.x is not None else x0
-        return (self.positive_from_raw(float(z[0])), self.decode_d(float(z[1]), form))
+        return (self.decode_rho(float(z[0])), self.positive_from_raw(float(z[1])), self.decode_d(float(z[2]), form))
 
-    def estimate_tedp_re_lambda(
-        self,
-        df: pd.DataFrame,
-        groups: List[Dict[str, np.ndarray]],
-        selected_form: str,
-        fixed_best: Dict[str, Any],
-    ) -> Tuple[Dict[str, Any], pd.DataFrame]:
-        dist_lam = self.config["random_effects"]["lambda"]["dist"]
-        rho = float(fixed_best["rho"])
-        eta = max(float(fixed_best["eta"]), self.config["min_eta"])
-        lam_mean = max(float(fixed_best["lambda"]), self.config["min_lambda"])
-        d = float(fixed_best["d"])
-        cv_lam = float(self.config["random_effects"]["lambda"]["cv_init"])
+    def estimate_tedp_re_lambda(self, df: pd.DataFrame, groups: List[Dict[str, np.ndarray]], selected_form: str, fixed_best: Dict[str, Any]) -> Tuple[Dict[str, Any], pd.DataFrame]:
+        dist_lam = self.config['random_effects']['lambda']['dist']
+        rho = float(fixed_best['rho'])
+        eta = max(float(fixed_best['eta']), self.config['min_eta'])
+        lam_mean = max(float(fixed_best['lambda']), self.config['min_lambda'])
+        d = float(fixed_best['d'])
+        cv_lam = float(self.config['random_effects']['lambda']['cv_init'])
         history = []
         prev_ll = -np.inf
         converged = False
-        for it in range(1, int(self.config["em_max_iter"]) + 1):
-            weights, nodes, _, _ = self.em_lambda_e_step(
-                groups, selected_form, rho, eta, lam_mean, cv_lam, d, dist_lam
-            )
+        for it in range(1, int(self.config['em_max_iter']) + 1):
+            weights, nodes, _, _ = self.em_lambda_e_step(groups, selected_form, rho, eta, lam_mean, cv_lam, d, dist_lam)
             lam_mean_new, cv_lam_new = self.posterior_mean_cv_1d(weights, nodes)
-            lo, hi = self.config["random_effects"]["lambda"]["cv_bounds"]
+            lo, hi = self.config['random_effects']['lambda']['cv_bounds']
             cv_lam_new = float(np.clip(cv_lam_new, lo, hi))
-            eta_new, d_new = self.em_lambda_m_step(
-                groups, weights, nodes, selected_form, rho, eta, d
-            )
-            _, _, _, new_ll = self.em_lambda_e_step(
-                groups,
-                selected_form,
-                rho,
-                eta_new,
-                lam_mean_new,
-                cv_lam_new,
-                d_new,
-                dist_lam,
-            )
+            rho_new, eta_new, d_new = self.em_lambda_m_step(groups, weights, nodes, selected_form, rho, eta, d)
+            _, _, _, new_ll = self.em_lambda_e_step(groups, selected_form, rho_new, eta_new, lam_mean_new, cv_lam_new, d_new, dist_lam)
             diff = new_ll - prev_ll if np.isfinite(prev_ll) else np.inf
-            history.append(
-                {
-                    "case": "nonlinear_RE_lambda",
-                    "iter": it,
-                    "loglik": new_ll,
-                    "rho": rho,
-                    "eta": eta_new,
-                    "lambda": lam_mean_new,
-                    "d": d_new,
-                    "cv_eta": np.nan,
-                    "cv_lambda": cv_lam_new,
-                    "delta_loglik": diff,
-                }
-            )
-            eta, lam_mean, cv_lam, d = (eta_new, lam_mean_new, cv_lam_new, d_new)
-            if it > 2 and abs(diff) < float(self.config["em_tol"]):
+            history.append({'case': f'{selected_form}_RE_lambda', 'iter': it, 'loglik': new_ll, 'rho': rho_new, 'eta': eta_new, 'lambda': lam_mean_new, 'd': d_new, 'cv_eta': np.nan, 'cv_lambda': cv_lam_new, 'delta_loglik': diff})
+            rho, eta, lam_mean, cv_lam, d = (rho_new, eta_new, lam_mean_new, cv_lam_new, d_new)
+            if it > 2 and abs(diff) < float(self.config['em_tol']):
                 converged = True
                 break
             prev_ll = new_ll
-        loglik = float(history[-1]["loglik"])
+        loglik = float(history[-1]['loglik'])
         n = len(df)
-        k = 4
+        k = 4 + int(selected_form != 'linear')
         aic, bic, aicc = self.info_criteria(loglik, k, n)
-        result = {
-            "case": "nonlinear_RE_lambda",
-            "model": "TEDP",
-            "time_form": selected_form,
-            "random_effect_location": "lambda",
-            "random_effect_dist_eta": "",
-            "random_effect_dist_lambda": dist_lam,
-            "converged": converged,
-            "loglik": loglik,
-            "k": k,
-            "n": n,
-            "AIC": aic,
-            "BIC": bic,
-            "AICc": aicc,
-            "rho": rho,
-            "eta": eta,
-            "lambda": lam_mean,
-            "d": d,
-            "cv_eta": np.nan,
-            "cv_lambda": cv_lam,
-            "details_json": json.dumps(
-                {"em_iter": len(history), "em_tol": self.config["em_tol"]},
-                ensure_ascii=False,
-            ),
-        }
+        result = {'case': f'{selected_form}_RE_lambda', 'model': 'TEDP', 'time_form': selected_form, 'random_effect_location': 'lambda', 'random_effect_dist_eta': '', 'random_effect_dist_lambda': dist_lam, 'converged': converged, 'loglik': loglik, 'k': k, 'n': n, 'AIC': aic, 'BIC': bic, 'AICc': aicc, 'rho': rho, 'eta': eta, 'lambda': lam_mean, 'd': d, 'cv_eta': np.nan, 'cv_lambda': cv_lam, 'details_json': json.dumps({'em_iter': len(history), 'em_tol': self.config['em_tol']}, ensure_ascii=False)}
         return (result, pd.DataFrame(history))
 
-    def em_both_e_step(
-        self,
-        groups: List[Dict[str, np.ndarray]],
-        form: str,
-        rho: float,
-        eta_mean: float,
-        lam_mean: float,
-        cv_eta: float,
-        cv_lam: float,
-        d: float,
-        dist_eta: str,
-        dist_lam: str,
-    ) -> Tuple[List[np.ndarray], np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
-        eta_nodes, eta_w = self.quadrature_nodes(
-            dist_eta,
-            eta_mean,
-            cv_eta,
-            self.config["quadrature_nodes_2d"],
-            positive=True,
-        )
-        lam_nodes, lam_w = self.quadrature_nodes(
-            dist_lam,
-            lam_mean,
-            cv_lam,
-            self.config["quadrature_nodes_2d"],
-            positive=True,
-        )
-        eta_nodes = np.maximum(eta_nodes, self.config["min_eta"])
-        lam_nodes = np.maximum(lam_nodes, self.config["min_lambda"])
-        E, L = np.meshgrid(eta_nodes, lam_nodes, indexing="ij")
+    def em_both_e_step(self, groups: List[Dict[str, np.ndarray]], form: str, rho: float, eta_mean: float, lam_mean: float, cv_eta: float, cv_lam: float, d: float, dist_eta: str, dist_lam: str) -> Tuple[List[np.ndarray], np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
+        eta_nodes, eta_w = self.quadrature_nodes(dist_eta, eta_mean, cv_eta, self.config['quadrature_nodes_2d'], positive=True)
+        lam_nodes, lam_w = self.quadrature_nodes(dist_lam, lam_mean, cv_lam, self.config['quadrature_nodes_2d'], positive=True)
+        eta_nodes = np.maximum(eta_nodes, self.config['min_eta'])
+        lam_nodes = np.maximum(lam_nodes, self.config['min_lambda'])
+        E, L = np.meshgrid(eta_nodes, lam_nodes, indexing='ij')
         W0 = np.outer(eta_w, lam_w)
         log_W0 = np.log(W0 + TINY)
         post_weights = []
         total_loglik = 0.0
         for g in groups:
-            dL = self.delta_lambda(g["t"], g["previous_time"], d, form)
-            dy = g["dy"]
+            dL = self.delta_lambda(g['t'], g['previous_time'], d, form)
+            dy = g['dy']
             log_joint = np.empty_like(E, dtype=float)
             for a in range(E.shape[0]):
                 for b in range(E.shape[1]):
-                    log_joint[a, b] = (
-                        self.tedp_unit_loglik(
-                            dy, dL, rho, float(E[a, b]), float(L[a, b])
-                        )
-                        + log_W0[a, b]
-                    )
+                    log_joint[a, b] = self.tedp_unit_loglik(dy, dL, rho, float(E[a, b]), float(L[a, b])) + log_W0[a, b]
             lse = logsumexp(log_joint.ravel())
             w = np.exp(log_joint - lse)
             post_weights.append(w)
             total_loglik += float(lse)
         return (post_weights, eta_nodes, lam_nodes, eta_w, lam_w, total_loglik)
 
-    def posterior_mean_cv_both(
-        self, weights_2d: List[np.ndarray], eta_nodes: np.ndarray, lam_nodes: np.ndarray
-    ) -> Tuple[float, float, float, float]:
-        E, L = np.meshgrid(eta_nodes, lam_nodes, indexing="ij")
+    def posterior_mean_cv_both(self, weights_2d: List[np.ndarray], eta_nodes: np.ndarray, lam_nodes: np.ndarray) -> Tuple[float, float, float, float]:
+        E, L = np.meshgrid(eta_nodes, lam_nodes, indexing='ij')
         sum_w = 0.0
         mean_eta = 0.0
         mean_lam = 0.0
@@ -758,8 +541,8 @@ class TweedieEngine(NumericalEngine):
             mean_eta += float(np.sum(W * E))
             mean_lam += float(np.sum(W * L))
         sum_w = max(sum_w, TINY)
-        mean_eta = max(mean_eta / sum_w, self.config["min_eta"])
-        mean_lam = max(mean_lam / sum_w, self.config["min_lambda"])
+        mean_eta = max(mean_eta / sum_w, self.config['min_eta'])
+        mean_lam = max(mean_lam / sum_w, self.config['min_lambda'])
         var_eta = 0.0
         var_lam = 0.0
         for W in weights_2d:
@@ -769,158 +552,63 @@ class TweedieEngine(NumericalEngine):
         var_lam /= sum_w
         cv_eta = math.sqrt(max(var_eta, TINY)) / mean_eta
         cv_lam = math.sqrt(max(var_lam, TINY)) / mean_lam
-        lo_e, hi_e = self.config["random_effects"]["eta"]["cv_bounds"]
-        lo_l, hi_l = self.config["random_effects"]["lambda"]["cv_bounds"]
+        lo_e, hi_e = self.config['random_effects']['eta']['cv_bounds']
+        lo_l, hi_l = self.config['random_effects']['lambda']['cv_bounds']
         cv_eta = float(np.clip(cv_eta, lo_e, hi_e))
         cv_lam = float(np.clip(cv_lam, lo_l, hi_l))
         return (mean_eta, mean_lam, cv_eta, cv_lam)
 
-    def em_both_m_step_d(
-        self,
-        groups: List[Dict[str, np.ndarray]],
-        weights_2d: List[np.ndarray],
-        eta_nodes: np.ndarray,
-        lam_nodes: np.ndarray,
-        form: str,
-        rho_fixed: float,
-        d_old: float,
-    ) -> float:
-        E, L = np.meshgrid(eta_nodes, lam_nodes, indexing="ij")
+    def em_both_m_step_rho_d(self, groups: List[Dict[str, np.ndarray]], weights_2d: List[np.ndarray], eta_nodes: np.ndarray, lam_nodes: np.ndarray, form: str, rho_old: float, d_old: float) -> Tuple[float, float]:
+        E, L = np.meshgrid(eta_nodes, lam_nodes, indexing='ij')
 
         def q_nll(z: np.ndarray) -> float:
             try:
-                d = self.decode_d(float(z[0]), form)
+                rho = self.decode_rho(float(z[0]))
+                d = self.decode_d(float(z[1]), form)
                 q = 0.0
                 for g, W in zip(groups, weights_2d):
-                    dL = self.delta_lambda(g["t"], g["previous_time"], d, form)
-                    dy = g["dy"]
+                    dL = self.delta_lambda(g['t'], g['previous_time'], d, form)
+                    dy = g['dy']
                     for a in range(E.shape[0]):
                         for b in range(E.shape[1]):
-                            q += float(W[a, b]) * self.tedp_unit_loglik(
-                                dy, dL, rho_fixed, float(E[a, b]), float(L[a, b])
-                            )
+                            q += float(W[a, b]) * self.tedp_unit_loglik(dy, dL, rho, float(E[a, b]), float(L[a, b]))
                 if not np.isfinite(q):
                     return HUGE
                 return -q
             except Exception:
                 return HUGE
-
-        x0 = np.array([self.encode_d(d_old, form)], dtype=float)
-        res = minimize(
-            q_nll,
-            x0,
-            method=self.config["optimizer_method"],
-            options={
-                "maxiter": self.config["maxiter"],
-                "ftol": self.config["ftol"],
-                "gtol": self.config["gtol"],
-            },
-        )
+        x0 = np.array([self.encode_rho(rho_old), self.encode_d(d_old, form)], dtype=float)
+        res = minimize(q_nll, x0, method=self.config['optimizer_method'], options={'maxiter': self.config['maxiter'], 'ftol': self.config['ftol'], 'gtol': self.config['gtol']})
         z = res.x if res.x is not None else x0
-        return self.decode_d(float(z[0]), form)
+        return (self.decode_rho(float(z[0])), self.decode_d(float(z[1]), form))
 
-    def estimate_tedp_re_both(
-        self,
-        df: pd.DataFrame,
-        groups: List[Dict[str, np.ndarray]],
-        selected_form: str,
-        fixed_best: Dict[str, Any],
-    ) -> Tuple[Dict[str, Any], pd.DataFrame]:
-        dist_eta = self.config["random_effects"]["eta"]["dist"]
-        dist_lam = self.config["random_effects"]["lambda"]["dist"]
-        rho = float(fixed_best["rho"])
-        eta_mean = max(float(fixed_best["eta"]), self.config["min_eta"])
-        lam_mean = max(float(fixed_best["lambda"]), self.config["min_lambda"])
-        d = float(fixed_best["d"])
-        cv_eta = float(self.config["random_effects"]["eta"]["cv_init"])
-        cv_lam = float(self.config["random_effects"]["lambda"]["cv_init"])
+    def estimate_tedp_re_both(self, df: pd.DataFrame, groups: List[Dict[str, np.ndarray]], selected_form: str, fixed_best: Dict[str, Any]) -> Tuple[Dict[str, Any], pd.DataFrame]:
+        dist_eta = self.config['random_effects']['eta']['dist']
+        dist_lam = self.config['random_effects']['lambda']['dist']
+        rho = float(fixed_best['rho'])
+        eta_mean = max(float(fixed_best['eta']), self.config['min_eta'])
+        lam_mean = max(float(fixed_best['lambda']), self.config['min_lambda'])
+        d = float(fixed_best['d'])
+        cv_eta = float(self.config['random_effects']['eta']['cv_init'])
+        cv_lam = float(self.config['random_effects']['lambda']['cv_init'])
         history = []
         prev_ll = -np.inf
         converged = False
-        for it in range(1, int(self.config["em_max_iter"]) + 1):
-            weights_2d, eta_nodes, lam_nodes, _, _, _ = self.em_both_e_step(
-                groups,
-                selected_form,
-                rho,
-                eta_mean,
-                lam_mean,
-                cv_eta,
-                cv_lam,
-                d,
-                dist_eta,
-                dist_lam,
-            )
-            eta_new, lam_new, cv_eta_new, cv_lam_new = self.posterior_mean_cv_both(
-                weights_2d, eta_nodes, lam_nodes
-            )
-            d_new = self.em_both_m_step_d(
-                groups, weights_2d, eta_nodes, lam_nodes, selected_form, rho, d
-            )
-            _, _, _, _, _, new_ll = self.em_both_e_step(
-                groups,
-                selected_form,
-                rho,
-                eta_new,
-                lam_new,
-                cv_eta_new,
-                cv_lam_new,
-                d_new,
-                dist_eta,
-                dist_lam,
-            )
+        for it in range(1, int(self.config['em_max_iter']) + 1):
+            weights_2d, eta_nodes, lam_nodes, _, _, _ = self.em_both_e_step(groups, selected_form, rho, eta_mean, lam_mean, cv_eta, cv_lam, d, dist_eta, dist_lam)
+            eta_new, lam_new, cv_eta_new, cv_lam_new = self.posterior_mean_cv_both(weights_2d, eta_nodes, lam_nodes)
+            rho_new, d_new = self.em_both_m_step_rho_d(groups, weights_2d, eta_nodes, lam_nodes, selected_form, rho, d)
+            _, _, _, _, _, new_ll = self.em_both_e_step(groups, selected_form, rho_new, eta_new, lam_new, cv_eta_new, cv_lam_new, d_new, dist_eta, dist_lam)
             diff = new_ll - prev_ll if np.isfinite(prev_ll) else np.inf
-            history.append(
-                {
-                    "case": "nonlinear_RE_both",
-                    "iter": it,
-                    "loglik": new_ll,
-                    "rho": rho,
-                    "eta": eta_new,
-                    "lambda": lam_new,
-                    "d": d_new,
-                    "cv_eta": cv_eta_new,
-                    "cv_lambda": cv_lam_new,
-                    "delta_loglik": diff,
-                }
-            )
-            eta_mean, lam_mean, cv_eta, cv_lam, d = (
-                eta_new,
-                lam_new,
-                cv_eta_new,
-                cv_lam_new,
-                d_new,
-            )
-            if it > 2 and abs(diff) < float(self.config["em_tol"]):
+            history.append({'case': f'{selected_form}_RE_both', 'iter': it, 'loglik': new_ll, 'rho': rho_new, 'eta': eta_new, 'lambda': lam_new, 'd': d_new, 'cv_eta': cv_eta_new, 'cv_lambda': cv_lam_new, 'delta_loglik': diff})
+            rho, eta_mean, lam_mean, cv_eta, cv_lam, d = (rho_new, eta_new, lam_new, cv_eta_new, cv_lam_new, d_new)
+            if it > 2 and abs(diff) < float(self.config['em_tol']):
                 converged = True
                 break
             prev_ll = new_ll
-        loglik = float(history[-1]["loglik"])
+        loglik = float(history[-1]['loglik'])
         n = len(df)
-        k = 5
+        k = 5 + int(selected_form != 'linear')
         aic, bic, aicc = self.info_criteria(loglik, k, n)
-        result = {
-            "case": "nonlinear_RE_both",
-            "model": "TEDP",
-            "time_form": selected_form,
-            "random_effect_location": "both",
-            "random_effect_dist_eta": dist_eta,
-            "random_effect_dist_lambda": dist_lam,
-            "converged": converged,
-            "loglik": loglik,
-            "k": k,
-            "n": n,
-            "AIC": aic,
-            "BIC": bic,
-            "AICc": aicc,
-            "rho": rho,
-            "eta": eta_mean,
-            "lambda": lam_mean,
-            "d": d,
-            "cv_eta": cv_eta,
-            "cv_lambda": cv_lam,
-            "details_json": json.dumps(
-                {"em_iter": len(history), "em_tol": self.config["em_tol"]},
-                ensure_ascii=False,
-            ),
-        }
+        result = {'case': f'{selected_form}_RE_both', 'model': 'TEDP', 'time_form': selected_form, 'random_effect_location': 'both', 'random_effect_dist_eta': dist_eta, 'random_effect_dist_lambda': dist_lam, 'converged': converged, 'loglik': loglik, 'k': k, 'n': n, 'AIC': aic, 'BIC': bic, 'AICc': aicc, 'rho': rho, 'eta': eta_mean, 'lambda': lam_mean, 'd': d, 'cv_eta': cv_eta, 'cv_lambda': cv_lam, 'details_json': json.dumps({'em_iter': len(history), 'em_tol': self.config['em_tol']}, ensure_ascii=False)}
         return (result, pd.DataFrame(history))

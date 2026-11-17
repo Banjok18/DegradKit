@@ -1,0 +1,29 @@
+{
+  "package_version": "0.2.1",
+  "python": "3.14.0",
+  "tests_run": 58,
+  "tests_passed": 54,
+  "tests_skipped": 4,
+  "failures": 0,
+  "errors": 0,
+  "successful": true,
+  "skips": [
+    {
+      "test": "test_crossref_deduplicates_sources_and_distinguishes_title_only_evidence (test_recommendation.TestLLMTransports.test_crossref_deduplicates_sources_and_distinguishes_title_only_evidence)",
+      "reason": "Install the llm extra to test HTTP transports."
+    },
+    {
+      "test": "test_json_only_recommendation_still_uses_recommendation_temperature (test_recommendation.TestLLMTransports.test_json_only_recommendation_still_uses_recommendation_temperature)",
+      "reason": "Install the llm extra to test HTTP transports."
+    },
+    {
+      "test": "test_missing_key_incomplete_response_and_invalid_json_fail (test_recommendation.TestLLMTransports.test_missing_key_incomplete_response_and_invalid_json_fail)",
+      "reason": "Install the llm extra to test HTTP transports."
+    },
+    {
+      "test": "test_online_tool_roundtrip_with_correct_temperatures_and_no_rule_leakage (test_recommendation.TestLLMTransports.test_online_tool_roundtrip_with_correct_temperatures_and_no_rule_leakage)",
+      "reason": "Install the llm extra to test HTTP transports."
+    }
+  ],
+  "elapsed_seconds": 7.70808340003714
+}

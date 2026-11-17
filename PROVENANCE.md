@@ -8,7 +8,7 @@ V2 research scripts. The original archive is left unchanged.
 | `V2-D-01-WP_parameter_estimation.py` | WP log density, closed-form linear estimates, nonlinear optimization, random-effect iterations | `inference/wiener.py`, `inference/base.py` |
 | `V2-D-02-GP_parameter_estimation.py` | GP likelihood, nonlinear estimation, random-effect iterations | `inference/gamma.py` |
 | `V2-D-03-IGP_parameter_estimation.py` | IGP likelihood, nonlinear estimation, random-effect iterations | `inference/inverse_gaussian.py` |
-| `V2-D-04-TEDP_parameter_estimation_profile_fixedrhoRE.py` | Rho profile and refinement, fixed-rho random-effect iterations, saddlepoint density | `inference/tweedie.py` |
+| `V2-D-04-TEDP_parameter_estimation.py` (joint-rho random-effect updates) and fixed-effect profiling routines | Fixed-effect rho profiling/refinement, saddlepoint density, and random-effect iterations that re-estimate rho | `inference/tweedie.py` |
 | `V2-D-05-WHDP_parameter_estimation.py` | Profile-SSE time parameter, component likelihoods, Dirichlet weight update and MAP-EM | `inference/hybrid.py` |
 | `V2-C-01-information_criteria_collection.py` | Information-criterion ranking and delta scores | `comparison.py` |
 | `V2-C-02-PP, QQ_fixed_unified.py` | PIT construction and numerical P-P/Q-Q discrepancies | `models/distributions.py`, `diagnostics.py` |
@@ -17,10 +17,13 @@ V2 research scripts. The original archive is left unchanged.
 | `V2-E-05-WHDP_reliability_assessment_MCS.py` | Per-step component sampling, first crossing, inverse time transformation, total-path CDF denominator | `reliability/monte_carlo.py` |
 | `V2-A-01` simulation script | Sampling kernels and simulation without plotting or persistence | `tools/generate_data.py` |
 
-The profile/refinement TEDP variant is retained in preference to the duplicate
-joint-rho script. The unified diagnostic variant is used in preference to the
-older duplicate. The earlier V2-B source was excluded from version 0.1.0.
-Version 0.2.0 integrates the separately supplied current recommendation core.
+Version 0.2.1 adapts the random-effect functions from the author-supplied
+`V2-D-04-TEDP_parameter_estimation.py` supplied on November 17, 2026. These functions
+jointly update rho in the rate, precision and joint random-effect configurations.
+Fixed-effect profiling/refinement is retained as the initialization stage.
+The unified diagnostic variant is retained. Version 0.2.0 introduced the
+separately supplied recommendation core; its historical integration notes below
+describe that release.
 
 The following interface and numerical bookkeeping changes are explicit:
 
@@ -33,9 +36,10 @@ The following interface and numerical bookkeeping changes are explicit:
 - Duplicate/nonfinite observations and unsupported increments cause errors;
   positive-increment models no longer silently remove observations.
 - Parameter counts depend on the fitted time scale. A linear random-effect fit
-  does not count a free time parameter. The rho selected using the same data is
-  counted for end-to-end TEDP comparisons even when held fixed during later
-  random-effect iterations. `source_k` retains the original script count.
+  does not count a free time parameter. TEDP random-effect fits re-estimate rho
+  and count it once: 4/4/5 parameters for linear eta/lambda/both effects and
+  5/5/6 for nonlinear eta/lambda/both effects. `source_k` records the
+  time-scale-aware count returned by the adapted numerical engine.
 - WHDP nonlinear profiling fails explicitly when there are insufficient
   trajectory points, instead of silently replacing the estimate by a default.
 - TEDP diagnostic integration uses a logarithmic positive grid and a tail check
@@ -118,9 +122,10 @@ The package adaptation makes the following changes explicit:
   data signature for offline replay without applying a second conflict penalty.
   Keys are supplied through the environment or client, not stored in records.
 
-The original inference, distribution, comparison, diagnostic and reliability
-implementation files remain byte-for-byte unchanged. Only common exports and
-result containers are extended. Validation includes the existing 22 tests and
+During the version 0.2.0 recommendation integration, inference, distribution,
+comparison, diagnostic and reliability implementations were unchanged. Version
+0.2.1 subsequently updates the TEDP inference engine and its configuration,
+metadata and documentation as described above. Validation includes the existing 22 tests and
 29 recommendation/integration tests, with mocked provider and literature HTTP
 responses. Live DeepSeek/Crossref service behavior and empirical recommendation
 quality are not established by these offline tests.

@@ -114,7 +114,7 @@ _DEFAULTS = {
                 5.0,
             ],
             "joint_refine_after_profile": True,
-            "fix_rho_in_random_effect_models": True,
+            "fix_rho_in_random_effect_models": False,
         },
         "d_init": 0.8,
         "optimizer_method": "L-BFGS-B",

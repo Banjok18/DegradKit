@@ -81,10 +81,10 @@ def _validate_options(settings):
         spec = settings["rho_estimation"]
         if (
             spec["strategy"] != "profile_then_refine"
-            or not spec["fix_rho_in_random_effect_models"]
+            or spec["fix_rho_in_random_effect_models"] is not False
         ):
             raise ValueError(
-                "The retained TEDP engine profiles rho and holds it fixed in random-effect fitting."
+                "TEDP fixed effects profile rho; random-effects fits must update rho jointly. Set fix_rho_in_random_effect_models=False."
             )
 
 
@@ -232,7 +232,12 @@ def fit_model(
         "rho_profile": profile_records,
         "likelihood": "saddlepoint" if model == "TEDP" else "exact_increment_density",
         "information_criterion_sample_size": "increments",
-        "rho_counted_from_initial_TEDP_fit": model == "TEDP",
+        "rho_estimated": model == "TEDP",
+        "rho_estimation_scope": (
+            "joint_random_effect_iteration"
+            if model == "TEDP" and random_effect != "none"
+            else "fixed_effect_profile_then_optional_refinement" if model == "TEDP" else None
+        ),
         "random_effect_algorithm": (
             "posterior_moment_EM_style" if random_effect != "none" else None
         ),
