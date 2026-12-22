@@ -105,7 +105,7 @@ and the [model assumptions](docs/modeling.md#numerical-conventions).
 | `GP` | Gamma | Strictly positive | Rate, precision, or both |
 | `IGP` | Inverse Gaussian | Strictly positive | Rate, precision, or both |
 | `TEDP` | Tweedie exponential dispersion | Strictly positive in this implementation | Rate, precision, or both |
-| `WHDP` | Mixture of WP, GP, and IGP increments | Positive, zero, or negative | Fixed effects only |
+| `WHDP` | Weighted Hybrid Degradation Process | Positive, zero, or negative | Fixed effects only |
 
 If your instrument measures a decreasing quantity such as battery capacity,
 [convert readings to degradation](docs/modeling.md#input-and-output) using
