@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2.dev0 (unreleased)
+
+- Adopt the DegradKit Core Noncommercial Research License 1.0 for this
+  distribution. Commercial use requires separate written authorization.
+  Earlier MIT grants remain in effect for material released under MIT.
+- Include the license text and identifier in distribution metadata.
+  Building requires setuptools 77.0.3 or later.
+- Keep the closed-source web application and its branding outside the
+  package license. Numerical methods and public APIs are unchanged.
+
 ## 0.2.1 2026-11-17
 
 - Replace fixed-rho TEDP random-effect iterations with the joint-rho updates

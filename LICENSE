@@ -1,21 +1,57 @@
-MIT License
+DegradKit Core Noncommercial Research License 1.0
 
 Copyright (c) 2026 Banjok18
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Scope
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This license covers the degradkit-core software, examples and documentation
+that the copyright holder distributes with this license (the "Core").
+The separately operated DegradKit web application is closed source. This
+license grants no rights to its separate implementation, hosted service,
+branding or icons. Third-party materials retain their own terms.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Research permission
+
+The copyright holder grants you a worldwide, royalty-free, nonexclusive
+license to use, copy, run and modify the Core solely for noncommercial
+scientific research, including reproducing and verifying research papers.
+You may share original or modified copies for these purposes under this
+same license. Keep the copyright notice and this license with every copy,
+identify your changes, and give recipients the same terms.
+
+You may publish your own findings, figures and numerical results from
+permitted work, including in journals sold by commercial publishers.
+This license does not impose its terms on those outputs. Copies of the
+Core included in supplementary materials remain subject to this license.
+
+3. Commercial use and other uses
+
+Noncommercial research means research that is not directed toward a
+commercial advantage or monetary compensation for use of the Core.
+Ordinary academic salaries and research grants alone do not make research
+commercial. The purpose of the work matters regardless of affiliation.
+
+Commercial use requires a separate written license from the copyright
+holder in advance. Examples include developing a commercial product,
+performing paid analysis for a client, providing a commercial hosted
+service and reselling the Core. Uses outside section 2 also require
+separate permission unless otherwise authorized by law or agreement.
+For licensing inquiries, contact Banjok18 through the project repository
+at https://github.com/Banjok18/DegradKit.
+
+4. Existing rights
+
+This license applies only to versions distributed under it. It does not
+withdraw or narrow permissions already granted under the MIT License,
+including for the earlier 0.2.1 snapshot at Git commit
+20d9bc0d5d76211a919d2233bc487c000222d645. It does not limit rights under
+applicable law or permissions independently granted by hosting terms.
+The copyright holder reserves all other rights.
+
+5. Warranty and liability
+
+The Core is provided "as is" without warranties, including warranties of
+merchantability, fitness for a particular purpose and noninfringement.
+To the extent permitted by law, the copyright holder and contributors
+are not liable for any claims, damages or losses arising from the Core
+or its use.

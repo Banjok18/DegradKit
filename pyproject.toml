@@ -1,10 +1,12 @@
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "degradkit-core"
-version = "0.2.1"
+version = "0.2.2.dev0"
+license = "LicenseRef-DegradKit-NC-Research-1.0"
+license-files = ["LICENSE"]
 description = "Core algorithms for LLM-guided degradation modeling, inference, and reliability"
 readme = "README.md"
 requires-python = ">=3.10"

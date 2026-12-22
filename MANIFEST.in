@@ -1,5 +1,5 @@
 include README.md MODULES.md PROVENANCE.md MANUSCRIPT_ALIGNMENT.md CHANGELOG.md REVISION_NOTES_ZH.md
-include .env.example
+include LICENSE PACKAGE_MANIFEST.json
 recursive-include examples *.py *.csv
 recursive-include tests *.py
 recursive-include tools *.py

@@ -1,5 +1,9 @@
 # DegradKit core
 
+**Source available for noncommercial scientific research and paper
+reproduction.** Commercial use requires a separate written license.
+See the [research license](LICENSE) for the full terms.
+
 Python algorithms for statistical diagnosis, LLM-guided model recommendation,
 stochastic degradation modeling, random-effects inference, model comparison,
 distributional diagnostics, and reliability assessment.
@@ -10,6 +14,20 @@ and fitting interface. It contains no plotting code, web server, frontend, or
 account credentials. The companion graphical application is
 available at <https://degradkit1.top/>. This package runs independently of that
 application; drop-in compatibility with the deployed backend is not claimed.
+
+## License and scope
+
+You may run, adapt and share this version for noncommercial research under
+the [DegradKit Core Noncommercial Research License 1.0](LICENSE). Keep the
+notice and license with copies and identify changes. You can publish your
+own results, including in commercial journals. For commercial use such as
+paid consulting or product development, contact
+[Banjok18](https://github.com/Banjok18/DegradKit/issues) before use.
+
+The web application is closed source. Its separate implementation, service
+and brand assets are outside the core package license.
+The [earlier MIT distribution of 0.2.1](https://github.com/Banjok18/DegradKit/blob/20d9bc0d5d76211a919d2233bc487c000222d645/LICENSE)
+retains its original permissions. This change is prospective.
 
 ## Install
 
@@ -100,7 +118,7 @@ recommendation.save("recommendation.json")
 ```
 
 Set `DEEPSEEK_API_KEY` in your shell or IDE. Optional `DEEPSEEK_BASE_URL` and
-`DEEPSEEK_MODEL` override the defaults in `.env.example`. The model identifier
+`DEEPSEEK_MODEL` override the client defaults. The model identifier
 `deepseek-v4-pro` is retained from the supplied backend and is configurable.
 No environment file is automatically loaded, and keys are not stored in result
 records. The client's key is also excluded from its object representation.
@@ -340,8 +358,7 @@ evidence, fusion, candidate dispatch, response replay, context corrections,
 provider failures, and mocked HTTP/literature tool calls. The online tests use
 [HTTPX mock transports](https://www.python-httpx.org/advanced/transports/) and do
 not call a paid provider. No live-provider result is claimed by this validation.
-The GitHub Actions workflow runs the tests with the online extra on Python 3.10,
-3.11, and 3.12.
+Install the `llm` extra to include the HTTP transport tests.
 
 Version 0.2.1 adds seven TEDP regression tests for joint rho updates, parameter
 counts, final likelihood and propagation to diagnostics and reliability.

@@ -54,8 +54,9 @@ The following interface and numerical bookkeeping changes are explicit:
   survival integral as an unrestricted mean lifetime.
 
 No plotting, filesystem pipeline orchestration, hard-coded local paths,
-credentials, or web deployment files are included. The repository
-does not establish a new license or a published package-registry location.
+credentials, or web deployment files are included. See [LICENSE](LICENSE)
+for the terms of this distribution. The historical 0.2.1 validation
+records describe the numerical baseline before the licensing change.
 
 During reorganization, the fitted parameters and log likelihoods were checked
 against the supplied numerical routines for all five process families under

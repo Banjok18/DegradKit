@@ -11,7 +11,7 @@ from .recommendation import (
     LLMProviderError, RecommendationConfig, ModelCandidate, RecommendationResult,
 )
 
-__version__ = "0.2.1"
+__version__ = "0.2.2.dev0"
 __all__ = [
     "prepare_data",
     "fit_model",
