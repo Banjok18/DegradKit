@@ -5,17 +5,22 @@
   "reference_estimator_sha256": "ee95f5d537b1d2c571f2d14a365f7d2c7ff6cbc7bf6865e7eab16ee0a114bfdb",
   "files": {
     "CHANGELOG.md": "caff921fa00f3a79a1d6a097d6ce7bc20c794b4750bb90189f44086339b95ef2",
+    "docs/assets/degradkit.png": "3d01b2509c3ad747240e96134afde95efa981daa0ac0e49bbeeedf65aa066d98",
+    "docs/assets/reliability-mobile.svg": "ea96da9abcfce02a17617cb665614a1da0038ed251b520901382aee91e33c87f",
+    "docs/assets/reliability.svg": "abc06973e898d10a3ea5b993b0a41e8649f1d1f5f32152b37fea7b8c3baf5204",
+    "docs/modeling.md": "09176c43f76473e0ae8ec112a54f0e8e429f4385edd882966c3c41a7e34f6197",
+    "docs/recommendation.md": "d9fa8ab96fc77567bd2d4c7299decb8b0faae9e5ca0c60178644981f9c251e4a",
     "examples/degradation.csv": "4b3c904757cba921974fa390692510bec9c5e6211231a8a75ff6dc41b2912f07",
     "examples/minimal.py": "67541222f5a434234a6a4b9e814d21f78db8bbf6fafd8e6df1f6c51d1280c6a1",
     "examples/recommendation.py": "f392b04cdd291feedacf18a94a4d9238da7d0fac73092f54642ac6a577fce693",
     "examples/tedp_random_effects.py": "e6e31a4dca016fcd798eeafba84330b4464dad31dce8fbc0d04c4707356b4555",
     "LICENSE": "1b566ded9de154b7c3cbbd8668eb07640ffba3b50959c6a63e51441639129a27",
-    "MANIFEST.in": "41e7034710662820345a9ebb25f97b30bc2faee53d18e4931174bc594d24a12b",
+    "MANIFEST.in": "849952c03b612d8ea9494e84e0429b44e70438ecfb7e3223e778255c3fcc996f",
     "MANUSCRIPT_ALIGNMENT.md": "d8b97f283de2f3f44d236453fd54bf3b788fe64548f1bbf8dba13ae950db269a",
     "MODULES.md": "1148eaa00011ae3666fd2ca4866909f585ac97931c8b6223729931318728b241",
     "PROVENANCE.md": "b39e8907e866963bbb6d8e37e2afa3cf954dd08ecc1427bf3a79d9792da2f094",
     "pyproject.toml": "593576ca49158183dd0b881b76ee56514fcc35dd2fcc22bbbaf7c60360823da0",
-    "README.md": "068a65e9d399ac9ebf123547fa73f99c577953075d349e8c173db30292f6d9fc",
+    "README.md": "2860bd655aebec00770ebbc18caf50335d7d06cc6efd0f52a128be2caf67225f",
     "REVISION_NOTES_ZH.md": "58d9c87e00f0bf9ed2e4bd20fe92d8d849dc097e6a88c34c7ec1eadc3e13fd5d",
     "src/degradkit/__init__.py": "56f0efa6e0e45484d0f1a1ec6a5ed3901040bef706d1745b616fdd1a5b671098",
     "src/degradkit/comparison.py": "70d743418c51ce97d1ff26effc955eaf54104345c15290ce2d21bb55d4ca4f1b",
@@ -61,6 +66,6 @@
     "validation/unit_tests.json": "92ec490ea00b9bbdca04f77f627c0a7c15a76f7378882ec0b641482330d1a9be",
     "validation/unit_tests.txt": "c654aa6decc1187252c30123743d11cb8ae3e1b5feded7e3f0751c72f51d9907"
   },
-  "base_commit": "20d9bc0d5d76211a919d2233bc487c000222d645",
+  "base_commit": "afad1d85842fee7a5feec3214db1623d8678afa1",
   "license": "LicenseRef-DegradKit-NC-Research-1.0"
 }
